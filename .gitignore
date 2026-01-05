@@ -1,0 +1,6 @@
+.venv
+.pioenvs
+.esphome
+secrets.yaml
+debug_output.txt
+livingroom.yaml

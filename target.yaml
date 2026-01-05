@@ -1,0 +1,18 @@
+esp32:
+  board: seeed_xiao_esp32s3
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+    # sdkconfig_options:
+    #   CONFIG_ESP32S3_SPIRAM_SUPPORT: "y"
+    #   CONFIG_SPIRAM_USE_MALLOC: "y"
+
+substitutions:
+  neato_uart_rx: "7"
+  neato_uart_tx: "6"
+  neato_uart_baud: "115200"
+
+logger:
+  level: DEBUG
+  hardware_uart: USB_CDC
+  baud_rate: 115200

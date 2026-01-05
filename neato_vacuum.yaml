@@ -2,20 +2,16 @@
 # If you need any help, don't hesitate to ask for it in the discord or discussions!
 
 # platform, based on https://esphome.io/components/#supported-microcontrollers 
-esp32:
-  board: esp32dev
-  framework:
-    type: esp-idf
-
 # You will need to figure out which pins work on your board for UART.
-substitutions:
-  uart_tx: <SET BASED ON YOUR DEVICE>
-# THIS IS A BETA VERSION! IT MAY BE UNSABLE OR NOT WORKING, FOR THE LATEST PLEASE DOWNLOAD FROM RELEASES!
-  uart_rx: <SET BASED ON YOUR DEVICE>
+packages:
+  target: !include target.yaml
 
 # If you want to have access via the webserver, uncomment the following 2 lines (remove the #)
-#web_server:
-#  port: 80
+web_server:
+  port: 80
+  auth:
+    username: !secret web_user
+    password: !secret web_pass
 
 esphome:
   name: neato-vacuum # If you want another name, change it here, remeber to replace it in the ha-card.yaml!
@@ -137,6 +133,9 @@ globals:
 
 
 interval:
+  - interval: 1sec
+    then:
+      - uart.write: "GetRobotPos \n"
   - interval: 2sec
     then:
       - uart.write: "GetErr \n"
@@ -145,35 +144,35 @@ interval:
     then: 
       - uart.write: "GetCharger \n"
 
-api:
-  encryption:
-    key: !secret neato_vacuum_api
+# api:
+#   encryption:
+#     key: !secret neato_vacuum_api
 
-  actions:
-    - action: send_cmd
-      variables:
-        command: string
-      then:
-        - uart.write: !lambda |-
-            // Convert to std::string
-            std::string s = command;
+#   actions:
+#     - action: send_cmd
+#       variables:
+#         command: string
+#       then:
+#         - uart.write: !lambda |-
+#             // Convert to std::string
+#             std::string s = command;
 
-            // IMPORTANT: keep newline exactly like YAML version
-            if (s.empty() || s.back() != '\n')
-              s += "\n";
+#             // IMPORTANT: keep newline exactly like YAML version
+#             if (s.empty() || s.back() != '\n')
+#               s += "\n";
 
-            // convert string → vector<uint8_t>
-            return std::vector<uint8_t>(s.begin(), s.end());
+#             // convert string → vector<uint8_t>
+#             return std::vector<uint8_t>(s.begin(), s.end());
 
-    - action: play_sound
-      variables:
-        soundid: int
-      then:
-        - uart.write: !lambda |-
-            // Create std::string
-            std::string s = "PlaySound SoundId " + std::to_string(soundid) + "\n";
-            // convert string → vector<uint8_t>
-            return std::vector<uint8_t>(s.begin(), s.end());
+#     - action: play_sound
+#       variables:
+#         soundid: int
+#       then:
+#         - uart.write: !lambda |-
+#             // Create std::string
+#             std::string s = "PlaySound SoundId " + std::to_string(soundid) + "\n";
+#             // convert string → vector<uint8_t>
+#             return std::vector<uint8_t>(s.begin(), s.end());
 
 ota:
   - platform: esphome
@@ -186,14 +185,14 @@ wifi:
   # If your router sets another TLD for local devices, specify that here
   #domain: .<whatever you are using, e.g. lan>
 
-logger:
-  baud_rate: 0
+# logger:
+#   baud_rate: 0
 
 uart:
   id: uart_bus
-  baud_rate: 115200
-  tx_pin: ${uart_tx}
-  rx_pin: ${uart_rx}
+  baud_rate: ${neato_uart_baud}
+  tx_pin: ${neato_uart_tx}
+  rx_pin: ${neato_uart_rx}
   rx_buffer_size: 65535
   debug:
     dummy_receiver: true
@@ -626,8 +625,9 @@ binary_sensor:
     entity_category: "diagnostic"
 
 time:
-  - platform: homeassistant
+  - platform: sntp
     id: homeassistant_time
+    timezone: Europe/Paris
 
 text_sensor:
   # --- Last cleaning ---
